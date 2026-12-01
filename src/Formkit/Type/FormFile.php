@@ -19,6 +19,7 @@ use Windwalker\Filesystem\Path;
 use Windwalker\Form\Field\AbstractField;
 use Windwalker\Http\Helper\HeaderHelper;
 use Windwalker\Http\Helper\UploadedFileHelper;
+use Symfony\Component\Mime\MimeTypes;
 use Windwalker\Utilities\Contract\LanguageInterface;
 
 use function Windwalker\collect;
@@ -33,6 +34,15 @@ use function Windwalker\uid;
  */
 class FormFile extends AbstractFormType
 {
+    /**
+     * Extensions that can be executed or rendered as active content by the web server or browser.
+     */
+    protected const DANGEROUS_EXTENSIONS = [
+        'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'pht', 'phtml', 'phar', 'phps',
+        'shtml', 'cgi', 'pl', 'asp', 'aspx', 'jsp', 'exe', 'sh', 'bat', 'cmd', 'htaccess', 'ini',
+        'html', 'htm', 'xhtml', 'js', 'mjs', 'svg',
+    ];
+
     public function __construct(protected FileUploadService $fileUploadService, protected SystemUri $uri)
     {
     }
@@ -144,6 +154,8 @@ class FormFile extends AbstractFormType
         }
 
         $filename = $file->getClientFilename();
+        $this->assertSafeExtension($file);
+
         $mediaType = $this->detectMediaType($file);
 
         $this->assertAccepted($file, $mediaType);
@@ -174,12 +186,43 @@ class FormFile extends AbstractFormType
     {
         $stream = $file->getStream();
         $stream->rewind();
-
-        $mediaType = (new \finfo(FILEINFO_MIME_TYPE))->buffer((string) $stream->read(8192));
-
+        $head = (string) $stream->read(8192);
         $stream->rewind();
 
+        if (extension_loaded('fileinfo')) {
+            $mediaType = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head);
+        } else {
+            $mediaType = $this->guessMediaTypeBySymfony($head);
+        }
+
         return $mediaType ?: 'application/octet-stream';
+    }
+
+    protected function guessMediaTypeBySymfony(string $head): ?string
+    {
+        // No extension on the temp file, so the guess is based on content only
+        $tmp = tempnam(sys_get_temp_dir(), 'formfile');
+
+        if ($tmp === false) {
+            return null;
+        }
+
+        try {
+            file_put_contents($tmp, $head);
+
+            return MimeTypes::getDefault()->guessMimeType($tmp);
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
+    protected function assertSafeExtension(UploadedFileInterface $file): void
+    {
+        $extension = strtolower(pathinfo((string) $file->getClientFilename(), PATHINFO_EXTENSION));
+
+        if (in_array($extension, self::DANGEROUS_EXTENSIONS, true)) {
+            throw new ValidateFailException(sprintf('%s 不允許上傳此檔案格式', $this->getLabel()));
+        }
     }
 
     protected function assertAccepted(UploadedFileInterface $file, string $mediaType): void
