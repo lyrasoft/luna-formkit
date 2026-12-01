@@ -72,7 +72,7 @@ abstract class AbstractFormType
             return implode(', ', array_map($this->escapeViewValue(...), $value));
         }
 
-        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return html_escape((string) $value);
     }
 
     public function prepareExportLabels(): array
