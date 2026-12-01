@@ -20,8 +20,8 @@
         "lyrasoft/luna": "^2.2",
         "phpoffice/phpspreadsheet": "^5.0",
         "thunderer/shortcode": "^0.7.5",
-        "gregwar/captcha": "^1.2",
         "symfony/mime": "^7.0 || ^8.0"
+        "gregwar/captcha": "^1.2||^2.0"
     },
     "extra": {
         "windwalker":{
