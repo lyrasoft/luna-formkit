@@ -6,6 +6,7 @@ namespace Lyrasoft\Formkit\Formkit\Type;
 
 use Lyrasoft\Formkit\Entity\Formkit;
 use Psr\Http\Message\UploadedFileInterface;
+use Symfony\Component\Mime\MimeTypes;
 use Unicorn\Aws\S3Service;
 use Unicorn\Field\FileDragField;
 use Unicorn\Storage\Adapter\LocalStorage;
@@ -33,6 +34,12 @@ use function Windwalker\uid;
  */
 class FormFile extends AbstractFormType
 {
+    protected const SAFE_EXTENSIONS = [
+        'jpg', 'jpeg', 'png', 'gif', 'webp',
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+        'odt', 'ods', 'odp', 'zip', 'txt', 'csv',
+    ];
+
     public function __construct(protected FileUploadService $fileUploadService, protected SystemUri $uri)
     {
     }
@@ -85,7 +92,7 @@ class FormFile extends AbstractFormType
             $field->attr('data-accepted', $accept);
         }
 
-        $size = (int) ($this->data->max_size ?: 10);
+        $size = $this->getMaxSize();
 
         if ($size) {
             $field->maxSize($size);
@@ -98,20 +105,38 @@ class FormFile extends AbstractFormType
         return $field;
     }
 
+    protected function getMaxFiles(): int
+    {
+        return max(1, (int) $this->data->max);
+    }
+
+    protected function getMaxSize(): int
+    {
+        return (int) ($this->data->max_size ?: 10);
+    }
+
     public function prepareStore(AppRequest $request, Formkit $formkit, array $data, string $ns): array
     {
-        $files = $request->file($ns)[$this->getLabel()];
+        $files = $request->file($ns)[$this->getLabel()] ?? [];
+        $files = array_values(array_filter(is_array($files) ? $files : [$files]));
 
-        $data[$this->getLabel()] = [];
+        if (count($files) > $this->getMaxFiles()) {
+            throw new ValidateFailException(
+                sprintf('%s 最多只能上傳 %d 個檔案', $this->getLabel(), $this->getMaxFiles())
+            );
+        }
+
+        $uris = [];
+
+        /** @var UploadedFileInterface $file */
+        foreach ($files as $file) {
+            $uris[] = $this->upload($formkit, $file);
+        }
 
         if ($this->data->max > 1) {
-            /** @var UploadedFileInterface $file */
-            foreach ($files as $i => $file) {
-                $data[$this->getLabel()][] = $this->upload($formkit, $file);
-            }
+            $data[$this->getLabel()] = $uris;
         } else {
-            /** @var UploadedFileInterface $files */
-            $data[$this->getLabel()] = $this->upload($formkit, $files);
+            $data[$this->getLabel()] = $uris[0] ?? '';
         }
 
         return $data;
@@ -119,18 +144,33 @@ class FormFile extends AbstractFormType
 
     protected function upload(Formkit $formkit, UploadedFileInterface $file): string
     {
-        $filename = $file->getClientFilename();
+        if ($file->getSize() > $this->getMaxSize() * 1024 * 1024) {
+            throw new ValidateFailException(
+                sprintf('%s 檔案大小不可超過 %d MB', $this->getLabel(), $this->getMaxSize())
+            );
+        }
 
-        $contentDisposition = str_starts_with($file->getClientMediaType(), 'image')
+        $filename = $file->getClientFilename();
+        $extension = $this->assertSafeExtension($file);
+
+        $mediaType = $this->detectMediaType($file, $extension);
+
+        $this->assertAccepted($file, $mediaType);
+        $storedExtension = $this->getSafeMediaExtension($mediaType, $extension);
+
+        // Only non-SVG images are rendered inline; everything else is forced to download
+        $inline = str_starts_with($mediaType, 'image/') && $mediaType !== 'image/svg+xml';
+
+        $contentDisposition = $inline
             ? null
             : HeaderHelper::attachmentContentDisposition($filename);
 
         $result = $this->fileUploadService->handleFileIfUploaded(
             $file,
-            'formkit/' . $formkit->id . '/' . tid('file') . '.{ext}',
+            'formkit/' . $formkit->id . '/' . tid('file') . '.' . $storedExtension,
             [
                 'options' => [
-                    'ContentType' => $file->getClientMediaType(),
+                    'ContentType' => $mediaType,
                     'ContentDisposition' => $contentDisposition,
                     'ACL' => S3Service::ACL_PUBLIC_READ
                 ]
@@ -138,6 +178,85 @@ class FormFile extends AbstractFormType
         );
 
         return (string) $result?->getUri();
+    }
+
+    protected function detectMediaType(UploadedFileInterface $file, string $extension): string
+    {
+        if (extension_loaded('fileinfo')) {
+            $stream = $file->getStream();
+            $stream->rewind();
+            $head = (string) $stream->read(8192);
+            $stream->rewind();
+
+            $mediaType = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head);
+        } else {
+            $mediaType = MimeTypes::getDefault()->getMimeTypes($extension)[0] ?? null;
+        }
+
+        return strtolower($mediaType ?: 'application/octet-stream');
+    }
+
+    protected function getSafeMediaExtension(string $mediaType, string $extension): string
+    {
+        $extensions = array_map('strtolower', MimeTypes::getDefault()->getExtensions($mediaType));
+
+        if (in_array($extension, $extensions, true)) {
+            return $extension;
+        }
+
+        foreach ($extensions as $candidate) {
+            if (in_array($candidate, self::SAFE_EXTENSIONS, true)) {
+                return $candidate;
+            }
+        }
+
+        throw new ValidateFailException(sprintf('%s 不允許上傳此檔案格式', $this->getLabel()));
+    }
+
+    protected function assertSafeExtension(UploadedFileInterface $file): string
+    {
+        $extension = strtolower(pathinfo((string) $file->getClientFilename(), PATHINFO_EXTENSION));
+
+        if (!in_array($extension, self::SAFE_EXTENSIONS, true)) {
+            throw new ValidateFailException(sprintf('%s 不允許上傳此檔案格式', $this->getLabel()));
+        }
+
+        return $extension;
+    }
+
+    protected function assertAccepted(UploadedFileInterface $file, string $mediaType): void
+    {
+        $accept = strtolower(trim((string) $this->data->accept));
+
+        if ($accept === '') {
+            return;
+        }
+
+        $extension = '.' . strtolower(pathinfo((string) $file->getClientFilename(), PATHINFO_EXTENSION));
+
+        foreach (array_map('trim', explode(',', $accept)) as $rule) {
+            if (str_starts_with($rule, '.')) {
+                if ($rule === $extension) {
+                    return;
+                }
+
+                continue;
+            }
+
+            if (str_ends_with($rule, '/*')) {
+                if (str_starts_with($mediaType, substr($rule, 0, -1))) {
+                    return;
+                }
+
+                continue;
+            }
+
+            if ($rule === $mediaType) {
+                return;
+            }
+        }
+
+        throw new ValidateFailException(sprintf('%s 不接受此檔案格式', $this->getLabel()));
     }
 
     public function prepareViewData(array $content): array
