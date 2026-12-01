@@ -1,5 +1,5 @@
 import { uid, deleteConfirm, useUnicorn, useStack, data, injectCssToDocument } from "@windwalker-io/unicorn-next";
-import { defineComponent, mergeModels, useModel, resolveComponent, createElementBlock, openBlock, createElementVNode, createTextVNode, createVNode, withCtx, TransitionGroup, Fragment, renderList, withDirectives, vModelText, normalizeClass, createCommentVNode, computed, toValue as toValue$1, effectScope, watch, getCurrentScope, onScopeDispose, isRef, shallowRef, unref, ref, h, Teleport, inject, watchEffect, getCurrentInstance as getCurrentInstance$1, provide, useSlots, createBlock, resolveDynamicComponent, renderSlot, toDisplayString, readonly, toRef, useAttrs, mergeProps, useTemplateRef, useId as useId$1, onMounted, nextTick, onBeforeUnmount, onUnmounted, render, shallowReadonly, normalizeProps, guardReactiveProps, Transition, normalizeStyle, vShow, vModelCheckbox, withModifiers, createApp, defineAsyncComponent } from "vue";
+import { defineComponent, useModel, mergeModels, resolveComponent, openBlock, createElementBlock, createElementVNode, createTextVNode, createVNode, withCtx, TransitionGroup, Fragment, renderList, withDirectives, vModelText, normalizeClass, createCommentVNode, computed, toValue as toValue$1, watch, getCurrentScope, onScopeDispose, isRef, effectScope, shallowRef, unref, ref, h, Teleport, inject, watchEffect, getCurrentInstance as getCurrentInstance$1, provide, useSlots, createBlock, resolveDynamicComponent, renderSlot, toDisplayString, readonly, toRef, useAttrs, mergeProps, useTemplateRef, useId as useId$1, onMounted, nextTick, onBeforeUnmount, onUnmounted, shallowReadonly, render, normalizeProps, guardReactiveProps, Transition, normalizeStyle, vShow, vModelCheckbox, withModifiers, createApp, defineAsyncComponent } from "vue";
 import { useFieldComponents } from "../index.js";
 import { VueDraggable } from "vue-draggable-plus";
 function prepareList(items, defaultData = {}, uidField = "uid") {
@@ -83,7 +83,7 @@ function _sfc_render$4(_ctx, _cache, $props, $setup, $data, $options) {
   const _component_draggable = resolveComponent("draggable");
   return openBlock(), createElementBlock("div", _hoisted_1$6, [
     createElementVNode("div", _hoisted_2$6, [
-      _cache[9] || (_cache[9] = createElementVNode("h5", { class: "" }, "\n        列\n      ", -1)),
+      _cache[9] || (_cache[9] = createElementVNode("h5", { class: "" }, "\r\n        列\r\n      ", -1)),
       _cache[10] || (_cache[10] = createTextVNode()),
       createElementVNode("div", _hoisted_3$3, [
         createVNode(_component_draggable, {
@@ -145,13 +145,13 @@ function _sfc_render$4(_ctx, _cache, $props, $setup, $data, $options) {
           onClick: _cache[1] || (_cache[1] = ($event) => $setup.addRow())
         }, [..._cache[8] || (_cache[8] = [
           createElementVNode("span", { class: "far fa-plus" }, null, -1),
-          createTextVNode("\n          新增列\n        ", -1)
+          createTextVNode("\r\n          新增列\r\n        ", -1)
         ])])
       ])
     ]),
     _cache[21] || (_cache[21] = createTextVNode()),
     createElementVNode("div", _hoisted_8$2, [
-      _cache[18] || (_cache[18] = createElementVNode("h5", { class: "" }, "\n        欄\n      ", -1)),
+      _cache[18] || (_cache[18] = createElementVNode("h5", { class: "" }, "\r\n        欄\r\n      ", -1)),
       _cache[19] || (_cache[19] = createTextVNode()),
       createElementVNode("div", _hoisted_9$1, [
         createVNode(_component_draggable, {
@@ -219,7 +219,7 @@ function _sfc_render$4(_ctx, _cache, $props, $setup, $data, $options) {
           onClick: _cache[3] || (_cache[3] = ($event) => $setup.addColumn())
         }, [..._cache[17] || (_cache[17] = [
           createElementVNode("span", { class: "far fa-plus" }, null, -1),
-          createTextVNode("\n          新增欄\n        ", -1)
+          createTextVNode("\r\n          新增欄\r\n        ", -1)
         ])])
       ])
     ])
@@ -372,7 +372,7 @@ function _sfc_render$3(_ctx, _cache, $props, $setup, $data, $options) {
         onClick: _cache[2] || (_cache[2] = ($event) => $setup.item.enable_other = "1")
       }, [..._cache[17] || (_cache[17] = [
         createElementVNode("span", { class: "far fa-plus" }, null, -1),
-        createTextVNode("\n        新增其他\n      ", -1)
+        createTextVNode("\r\n        新增其他\r\n      ", -1)
       ])])) : createCommentVNode("", true)
     ]),
     _cache[21] || (_cache[21] = createTextVNode()),
@@ -383,7 +383,7 @@ function _sfc_render$3(_ctx, _cache, $props, $setup, $data, $options) {
         onClick: _cache[3] || (_cache[3] = ($event) => $setup.addOption())
       }, [..._cache[20] || (_cache[20] = [
         createElementVNode("span", { class: "far fa-plus" }, null, -1),
-        createTextVNode("\n        新增選項\n      ", -1)
+        createTextVNode("\r\n        新增選項\r\n      ", -1)
       ])])
     ])
   ]);
@@ -4107,7 +4107,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     const referenceElement = ref(null);
     const triggerElement = ref(null);
     const isAutoPlacement = computed(() => props.placement.startsWith("auto"));
-    const offsetNumber = /* @__PURE__ */ useToNumber(() => props.offset ?? NaN);
+    const offsetNumber = /* @__PURE__ */ useToNumber(() => props.offset ?? Number.NaN);
     const boundary = computed(
       () => isBoundary(props.boundary) ? props.boundary : void 0
     );
@@ -4493,16 +4493,20 @@ const resolveContent = (values, el) => {
   const isActive = resolveActiveStatus(values);
   if (!isActive) return {};
   const missingBindingValue = typeof values === "undefined" || typeof values === "object" && !values.title && !values.content && !values.body;
-  const title = el.getAttribute("title") || el.getAttribute("data-original-title");
-  if (missingBindingValue) {
-    if (title) {
-      el.removeAttribute("title");
-      el.setAttribute("data-original-title", title);
-      return {
-        body: title
-      };
+  if (typeof document !== "undefined") {
+    const title = el.getAttribute("title") || el.getAttribute("data-original-title");
+    if (missingBindingValue) {
+      if (title) {
+        el.removeAttribute("title");
+        el.setAttribute("data-original-title", title);
+        return {
+          body: title
+        };
+      }
+      return {};
     }
-    return {};
+  } else {
+    if (missingBindingValue) return {};
   }
   if (typeof values === "string") {
     return {
@@ -4530,6 +4534,7 @@ const resolveDirectiveProps = (binding, el) => ({
   body: null
 });
 const bind = (el, binding, props) => {
+  if (typeof document === "undefined") return;
   const div = document.createElement("span");
   if (binding.modifiers.body) document.body.appendChild(div);
   else if (binding.modifiers.child) el.appendChild(div);
@@ -4539,11 +4544,18 @@ const bind = (el, binding, props) => {
 };
 const unbind = (el) => {
   const div = el.$__element;
-  if (div) render(null, div);
-  setTimeout(() => {
-    div?.remove();
-  }, 0);
-  delete el.$__element;
+  if (!div) return;
+  render(null, div);
+  if (typeof document === "undefined") {
+    delete el.$__element;
+    return;
+  }
+  queueMicrotask(() => {
+    div.remove();
+    if (el.$__element === div) {
+      delete el.$__element;
+    }
+  });
 };
 const isBoundary = (input) => input === "clippingAncestors" || input instanceof Element || Array.isArray(input);
 const isRootBoundary = (input) => !isBoundary(input);
@@ -4587,6 +4599,41 @@ const _newShowHideRegistry = () => {
     values
   };
 };
+function getDirectiveUid(binding) {
+  if (!binding.instance) {
+    throw new Error("[Bootstrap-Vue-Next] Directive binding.instance is not available");
+  }
+  return binding.instance.$.uid;
+}
+function initDirectiveInstance(el, propertyName, uid2, binding) {
+  const elWithProps = el;
+  elWithProps[propertyName] = elWithProps[propertyName] ?? /* @__PURE__ */ Object.create(null);
+  const state = {
+    binding: JSON.stringify([binding.modifiers, binding.value]),
+    destroying: false
+  };
+  elWithProps[propertyName][uid2] = state;
+  return state;
+}
+function getDirectiveInstance(el, propertyName, uid2) {
+  const elWithProps = el;
+  return elWithProps[propertyName]?.[uid2];
+}
+function hasBindingChanged(instance, binding) {
+  const newBinding = JSON.stringify([binding.modifiers, binding.value]);
+  return instance.binding !== newBinding;
+}
+function updateBindingCache(instance, binding) {
+  instance.binding = JSON.stringify([binding.modifiers, binding.value]);
+}
+function cleanupDirectiveInstance(el, propertyName, uid2) {
+  const elWithProps = el;
+  const instance = elWithProps[propertyName]?.[uid2];
+  if (instance) {
+    instance.destroying = true;
+    delete elWithProps[propertyName][uid2];
+  }
+}
 function findProvides(binding, vnode) {
   const provides = (vnode.ctx === binding.instance.$ ? findComponentParent(vnode, binding.instance.$)?.provides : vnode.ctx?.provides) ?? binding.instance.$.provides;
   return provides;
@@ -4627,44 +4674,84 @@ function findComponentParent(vnode, root) {
   }
   return root;
 }
-const vBTooltip = {
-  mounted(el, binding, vnode) {
-    const defaults = findProvides(binding, vnode)[defaultsKey]?.value;
-    const isActive = resolveActiveStatus(binding.value);
-    if (!isActive) return;
-    const text = resolveContent(binding.value, el);
-    if (!text.body && !text.title) return;
-    el.$__binding = JSON.stringify([binding.modifiers, binding.value]);
-    bind(el, binding, {
-      noninteractive: true,
-      ...defaults["BTooltip"] || void 0,
-      ...resolveDirectiveProps(binding, el),
-      title: text.title ?? text.body ?? "",
-      tooltip: isActive
-    });
-  },
-  updated(el, binding, vnode) {
-    const defaults = findProvides(binding, vnode)[defaultsKey]?.value;
-    const isActive = resolveActiveStatus(binding.value);
-    if (!isActive) return;
-    const text = resolveContent(binding.value, el);
-    if (!text.body && !text.title) return;
-    delete binding.oldValue;
-    if (el.$__binding === JSON.stringify([binding.modifiers, binding.value])) return;
-    unbind(el);
-    bind(el, binding, {
-      noninteractive: true,
-      ...defaults["BTooltip"] || void 0,
-      ...resolveDirectiveProps(binding, el),
-      title: text.title ?? text.body ?? "",
-      tooltip: isActive
-    });
-    el.$__binding = JSON.stringify([binding.modifiers, binding.value]);
-  },
-  beforeUnmount(el) {
-    unbind(el);
-  }
-};
+function createFloatingDirective(propertyName, componentDefaultsKey, buildProps) {
+  return {
+    mounted(el, binding, vnode) {
+      const uid2 = getDirectiveUid(binding);
+      const defaultsMap = findProvides(binding, vnode)[defaultsKey]?.value;
+      const isActive = resolveActiveStatus(binding.value);
+      if (!isActive) return;
+      const text = resolveContent(binding.value, el);
+      if (!text.body && !text.title) return;
+      initDirectiveInstance(el, propertyName, uid2, binding);
+      const props = buildProps ? buildProps(text, defaultsMap?.[componentDefaultsKey], binding, el) : {
+        ...defaultsMap?.[componentDefaultsKey] || void 0,
+        ...resolveDirectiveProps(binding, el),
+        ...text
+      };
+      bind(el, binding, props);
+    },
+    updated(el, binding, vnode) {
+      const uid2 = getDirectiveUid(binding);
+      let instance = getDirectiveInstance(el, propertyName, uid2);
+      const defaultsMap = findProvides(binding, vnode)[defaultsKey]?.value;
+      const isActive = resolveActiveStatus(binding.value);
+      if (!isActive) {
+        if (instance && el.$__element) {
+          unbind(el);
+          cleanupDirectiveInstance(el, propertyName, uid2);
+        }
+        return;
+      }
+      const text = resolveContent(binding.value, el);
+      if (!text.body && !text.title) {
+        if (instance && el.$__element) {
+          unbind(el);
+          cleanupDirectiveInstance(el, propertyName, uid2);
+        }
+        return;
+      }
+      if (!instance) {
+        instance = initDirectiveInstance(el, propertyName, uid2, binding);
+        const props2 = buildProps ? buildProps(text, defaultsMap?.[componentDefaultsKey], binding, el) : {
+          ...defaultsMap?.[componentDefaultsKey] || void 0,
+          ...resolveDirectiveProps(binding, el),
+          ...text
+        };
+        bind(el, binding, props2);
+        return;
+      }
+      if (!hasBindingChanged(instance, binding)) return;
+      if (instance.destroying) return;
+      unbind(el);
+      const props = buildProps ? buildProps(text, defaultsMap?.[componentDefaultsKey], binding, el) : {
+        ...defaultsMap?.[componentDefaultsKey] || void 0,
+        ...resolveDirectiveProps(binding, el),
+        ...text
+      };
+      bind(el, binding, props);
+      updateBindingCache(instance, binding);
+    },
+    beforeUnmount(el, binding) {
+      const uid2 = getDirectiveUid(binding);
+      const instance = getDirectiveInstance(el, propertyName, uid2);
+      if (!instance) return;
+      unbind(el);
+      cleanupDirectiveInstance(el, propertyName, uid2);
+    }
+  };
+}
+const vBTooltip = createFloatingDirective(
+  "$__tooltip",
+  "BTooltip",
+  (text, defaults, binding, el) => ({
+    noninteractive: true,
+    ...defaults || void 0,
+    ...resolveDirectiveProps(binding, el),
+    title: text.title ?? text.body ?? "",
+    tooltip: true
+  })
+);
 const _hoisted_1$2 = { class: "visually-hidden" };
 const _hoisted_2$3 = ["id", "aria-labelledby", "role"];
 const _sfc_main$4 = /* @__PURE__ */ defineComponent({
@@ -4726,7 +4813,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     const inInputGroup = inject(inputGroupKey, false);
     const inButtonGroup = inject(buttonGroupKey, false);
     const computedOffset = computed(
-      () => typeof props.offset === "string" || typeof props.offset === "number" ? props.offset : NaN
+      () => typeof props.offset === "string" || typeof props.offset === "number" ? props.offset : Number.NaN
     );
     const offsetToNumber = /* @__PURE__ */ useToNumber(computedOffset);
     const floatingElement = useTemplateRef("_floating");
@@ -5754,7 +5841,7 @@ function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
             onClick: _cache[5] || (_cache[5] = withModifiers(($event) => _ctx.$emit("add"), ["stop"]))
           }, [..._cache[17] || (_cache[17] = [
             createElementVNode("span", { class: "far fa-plus" }, null, -1),
-            createTextVNode("\n            新增\n          ", -1)
+            createTextVNode("\r\n            新增\r\n          ", -1)
           ])])
         ]),
         _cache[23] || (_cache[23] = createTextVNode()),
@@ -5772,7 +5859,7 @@ function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
             switch: ""
           }, {
             default: withCtx(() => [..._cache[18] || (_cache[18] = [
-              createTextVNode("\n            列表預覽\n          ", -1)
+              createTextVNode("\r\n            列表預覽\r\n          ", -1)
             ])]),
             _: 1
           }, 8, ["modelValue"])), [
@@ -5788,7 +5875,7 @@ function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
             switch: ""
           }, {
             default: withCtx(() => [..._cache[19] || (_cache[19] = [
-              createTextVNode("\n            必填\n          ", -1)
+              createTextVNode("\r\n            必填\r\n          ", -1)
             ])]),
             _: 1
           }, 8, ["modelValue"])
@@ -5801,7 +5888,7 @@ function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
             onClick: _cache[9] || (_cache[9] = withModifiers(($event) => $setup.copy($setup.item), ["stop"]))
           }, [..._cache[20] || (_cache[20] = [
             createElementVNode("span", { class: "far fa-copy" }, null, -1),
-            createTextVNode("\n            複製\n          ", -1)
+            createTextVNode("\r\n            複製\r\n          ", -1)
           ])]),
           _cache[22] || (_cache[22] = createTextVNode()),
           createElementVNode("button", {
@@ -5810,7 +5897,7 @@ function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
             onClick: _cache[10] || (_cache[10] = ($event) => $setup.remove($setup.item))
           }, [..._cache[21] || (_cache[21] = [
             createElementVNode("span", { class: "far fa-trash" }, null, -1),
-            createTextVNode("\n            刪除\n          ", -1)
+            createTextVNode("\r\n            刪除\r\n          ", -1)
           ])])
         ])
       ])
@@ -5921,7 +6008,7 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
         onClick: _cache[1] || (_cache[1] = ($event) => $setup.addField())
       }, [..._cache[2] || (_cache[2] = [
         createElementVNode("span", { class: "fa fa-plus" }, null, -1),
-        createTextVNode("\n        增加欄位\n      ", -1)
+        createTextVNode("\r\n        增加欄位\r\n      ", -1)
       ])])
     ]),
     _cache[4] || (_cache[4] = createTextVNode()),

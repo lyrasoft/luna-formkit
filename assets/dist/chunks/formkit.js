@@ -1,4 +1,4 @@
-import { useUniDirective, hasRoute, route, __, html, selectAll, uid, module, useFormValidation } from "@windwalker-io/unicorn-next";
+import { hasRoute, route, __, html, selectAll, useUniDirective, uid, module as module$1, useFormValidation } from "@windwalker-io/unicorn-next";
 useFormValidation();
 class FormkitHandler {
   constructor(el, uid2) {
@@ -8,6 +8,8 @@ class FormkitHandler {
     this.autoCheckOther();
     this.toggleSelectOtherInput();
   }
+  el;
+  uid;
   async registerValidation() {
     const form = this.el.querySelector("form") || this.el.closest("form");
     if (!form) {
@@ -101,7 +103,7 @@ const ready = useUniDirective(
   {
     mounted(el, { value }) {
       const uniId = value || uid();
-      module(el, "formkit", (el2) => new FormkitHandler(el2, uniId));
+      module$1(el, "formkit", (el2) => new FormkitHandler(el2, uniId));
     }
   }
 );

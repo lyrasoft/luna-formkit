@@ -82,7 +82,12 @@ export default defineConfig(({ mode }) => {
         insertTypesEntry: true,
         outDir: 'dist',
         tsconfigPath: resolve('./tsconfig.json'),
-        bundleTypes: true,
+        bundleTypes: {
+          invokeOptions: {
+            // Prevent API Extractor from resolving TypeScript from the host project.
+            typescriptCompilerFolder: resolve('./node_modules/typescript'),
+          },
+        },
         // rollupTypes: true
       }),
       {
@@ -94,4 +99,3 @@ export default defineConfig(({ mode }) => {
     ]
   };
 });
-

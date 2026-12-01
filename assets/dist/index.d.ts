@@ -59,7 +59,7 @@ export declare function useFieldComponents(field?: string | Record<string, FormT
 export declare function useFormkit(): Promise<FormkitModule>;
 
 export declare function useFormkitEditor(): Promise<{
-    mount: (rootContainer?: string | Element) => Promise<ComponentPublicInstance<    {}, {}, {}, {}, {}, {}, {}, {}, false, ComponentOptionsBase<any, any, any, any, any, any, any, any, any, {}, {}, string, {}, {}, {}, string, ComponentProvideOptions>, {}, {}, "", {}, any>>;
+    mount: (rootContainer?: string | Element) => Promise< ComponentPublicInstance<{}, {}, {}, {}, {}, {}, {}, {}, false, ComponentOptionsBase<any, any, any, any, any, any, any, any, any, {}, {}, string, {}, {}, {}, string, ComponentProvideOptions>, {}, {}, "", {}, any>>;
     fieldsTypes: Record<string, FormType>;
     addField: (type: FormType) => Promise<void>;
     app: App<Element>;
@@ -73,3 +73,24 @@ declare namespace useFormkitField {
         modelValue: ObjectConstructor;
     };
 }
+
+
+
+declare global {
+  interface Window {
+    useFormkitField: typeof useFormkitFieldFunc;
+  }
+
+  var useFormkitField: typeof useFormkitFieldFunc;
+
+  namespace useFormkitField {
+    export var props: any;
+  }
+}
+
+
+declare module 'vue' {
+  interface ComponentCustomProperties {
+    //
+  }
+}
