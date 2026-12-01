@@ -6,6 +6,7 @@ namespace Lyrasoft\Formkit\Formkit\Type;
 
 use Lyrasoft\Formkit\Entity\Formkit;
 use Psr\Http\Message\UploadedFileInterface;
+use Symfony\Component\Mime\MimeTypes;
 use Unicorn\Aws\S3Service;
 use Unicorn\Field\FileDragField;
 use Unicorn\Storage\Adapter\LocalStorage;
@@ -19,7 +20,6 @@ use Windwalker\Filesystem\Path;
 use Windwalker\Form\Field\AbstractField;
 use Windwalker\Http\Helper\HeaderHelper;
 use Windwalker\Http\Helper\UploadedFileHelper;
-use Symfony\Component\Mime\MimeTypes;
 use Windwalker\Utilities\Contract\LanguageInterface;
 
 use function Windwalker\collect;
@@ -34,13 +34,10 @@ use function Windwalker\uid;
  */
 class FormFile extends AbstractFormType
 {
-    /**
-     * Extensions that can be executed or rendered as active content by the web server or browser.
-     */
-    protected const DANGEROUS_EXTENSIONS = [
-        'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'pht', 'phtml', 'phar', 'phps',
-        'shtml', 'cgi', 'pl', 'asp', 'aspx', 'jsp', 'exe', 'sh', 'bat', 'cmd', 'htaccess', 'ini',
-        'html', 'htm', 'xhtml', 'js', 'mjs', 'svg',
+    protected const SAFE_EXTENSIONS = [
+        'jpg', 'jpeg', 'png', 'gif', 'webp',
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+        'odt', 'ods', 'odp', 'zip', 'txt', 'csv',
     ];
 
     public function __construct(protected FileUploadService $fileUploadService, protected SystemUri $uri)
@@ -154,11 +151,12 @@ class FormFile extends AbstractFormType
         }
 
         $filename = $file->getClientFilename();
-        $this->assertSafeExtension($file);
+        $extension = $this->assertSafeExtension($file);
 
-        $mediaType = $this->detectMediaType($file);
+        $mediaType = $this->detectMediaType($file, $extension);
 
         $this->assertAccepted($file, $mediaType);
+        $storedExtension = $this->getSafeMediaExtension($mediaType, $extension);
 
         // Only non-SVG images are rendered inline; everything else is forced to download
         $inline = str_starts_with($mediaType, 'image/') && $mediaType !== 'image/svg+xml';
@@ -169,7 +167,7 @@ class FormFile extends AbstractFormType
 
         $result = $this->fileUploadService->handleFileIfUploaded(
             $file,
-            'formkit/' . $formkit->id . '/' . tid('file') . '.{ext}',
+            'formkit/' . $formkit->id . '/' . tid('file') . '.' . $storedExtension,
             [
                 'options' => [
                     'ContentType' => $mediaType,
@@ -182,47 +180,48 @@ class FormFile extends AbstractFormType
         return (string) $result?->getUri();
     }
 
-    protected function detectMediaType(UploadedFileInterface $file): string
+    protected function detectMediaType(UploadedFileInterface $file, string $extension): string
     {
-        $stream = $file->getStream();
-        $stream->rewind();
-        $head = (string) $stream->read(8192);
-        $stream->rewind();
-
         if (extension_loaded('fileinfo')) {
+            $stream = $file->getStream();
+            $stream->rewind();
+            $head = (string) $stream->read(8192);
+            $stream->rewind();
+
             $mediaType = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head);
         } else {
-            $mediaType = $this->guessMediaTypeBySymfony($head);
+            $mediaType = MimeTypes::getDefault()->getMimeTypes($extension)[0] ?? null;
         }
 
-        return $mediaType ?: 'application/octet-stream';
+        return strtolower($mediaType ?: 'application/octet-stream');
     }
 
-    protected function guessMediaTypeBySymfony(string $head): ?string
+    protected function getSafeMediaExtension(string $mediaType, string $extension): string
     {
-        // No extension on the temp file, so the guess is based on content only
-        $tmp = tempnam(sys_get_temp_dir(), 'formfile');
+        $extensions = array_map('strtolower', MimeTypes::getDefault()->getExtensions($mediaType));
 
-        if ($tmp === false) {
-            return null;
+        if (in_array($extension, $extensions, true)) {
+            return $extension;
         }
 
-        try {
-            file_put_contents($tmp, $head);
-
-            return MimeTypes::getDefault()->guessMimeType($tmp);
-        } finally {
-            @unlink($tmp);
+        foreach ($extensions as $candidate) {
+            if (in_array($candidate, self::SAFE_EXTENSIONS, true)) {
+                return $candidate;
+            }
         }
+
+        throw new ValidateFailException(sprintf('%s 不允許上傳此檔案格式', $this->getLabel()));
     }
 
-    protected function assertSafeExtension(UploadedFileInterface $file): void
+    protected function assertSafeExtension(UploadedFileInterface $file): string
     {
         $extension = strtolower(pathinfo((string) $file->getClientFilename(), PATHINFO_EXTENSION));
 
-        if (in_array($extension, self::DANGEROUS_EXTENSIONS, true)) {
+        if (!in_array($extension, self::SAFE_EXTENSIONS, true)) {
             throw new ValidateFailException(sprintf('%s 不允許上傳此檔案格式', $this->getLabel()));
         }
+
+        return $extension;
     }
 
     protected function assertAccepted(UploadedFileInterface $file, string $mediaType): void
