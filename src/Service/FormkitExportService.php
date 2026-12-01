@@ -10,6 +10,7 @@ use Lyrasoft\Formkit\Formkit\Type\AbstractFormType;
 use Lyrasoft\Luna\User\UserService;
 use Lyrasoft\Toolkit\Spreadsheet\PhpSpreadsheetWriter;
 use Lyrasoft\Toolkit\Spreadsheet\SpreadsheetKit;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use Unicorn\Selector\ListSelector;
 use Windwalker\Core\DateTime\ChronosService;
 use Windwalker\Core\Language\TranslatorTrait;
@@ -70,7 +71,12 @@ class FormkitExportService
                     /** @var AbstractFormType $field */
                     foreach ($fields as $field) {
                         foreach ($field->prepareExportData($content) as $key => $value) {
-                            $row->setRowCell((string) $key, $value);
+                            $cell = $row->setRowCell((string) $key, $value);
+
+                            // Prevent formula injection: force risky strings to be stored as text
+                            if (is_string($value) && preg_match('/^[=+\-@\t\r]/', $value)) {
+                                $cell->setValueExplicit($value, DataType::TYPE_STRING);
+                            }
                         }
                     }
                 }
